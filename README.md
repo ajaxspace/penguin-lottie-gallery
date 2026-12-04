@@ -1,7 +1,11 @@
-# 🐧 Penguice Lottie viewer
+# 🐧 Penguice Lottie gallery
 
-Standalone mini-project rendering Penguice penguin animations.
-Currently: `nova` (по умолчанию) и `crystal_alpha`.
+**Live: https://ajaxspace.github.io/penguin-lottie-gallery/**
+
+Standalone mini-project rendering ALL Penguice penguin animations —
+**61 penguins** (grid of posters → click to play; search included).
+
+Local run: `./start.sh` (serves http://localhost:8123/).
 
 Zero dependencies to install: `lottie-web` is vendored, images are local.
 
