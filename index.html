@@ -50,6 +50,13 @@
   .card img { width: 100%; border-radius: 8px; display: block; }
   .card .name { margin-top: 6px; font-size: 11px; color: #9fb0bf; word-break: break-all; }
   .card .name b { color: #d7dde3; }
+  .card .name .r { color: #6b7885; }
+  .card { position: relative; }
+  .card img.rarity {
+    position: absolute; top: 8px; right: 8px; width: 28px; height: 28px;
+    object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6));
+    pointer-events: none;
+  }
   #gallery {
     display: flex; flex-direction: column; align-items: center;
     gap: 14px; width: 100%;
@@ -162,12 +169,75 @@
 "trader_elite",
 "void_eternal"
 ];
+    const RARITY = {
+    "scout": "base",
+    "explorer": "base",
+    "navigator": "base",
+    "courier": "base",
+    "gatherer": "base",
+    "scout_elite": "elite",
+    "navigator_elite": "elite",
+    "pengu": "base",
+    "fisher": "base",
+    "miner": "base",
+    "cook": "base",
+    "builder": "base",
+    "farmer": "base",
+    "hunter": "base",
+    "diver": "base",
+    "blacksmith": "base",
+    "trader": "base",
+    "doctor": "base",
+    "mechanic": "base",
+    "guard": "base",
+    "ice_cutter": "base",
+    "inventor": "base",
+    "alchemist": "base",
+    "hunter_elite": "elite",
+    "fisher_elite": "elite",
+    "raider_elite": "elite",
+    "blacksmith_elite": "elite",
+    "builder_elite": "elite",
+    "diver_elite": "elite",
+    "trader_elite": "elite",
+    "guardian_elite": "elite",
+    "emperor_alpha": "alpha",
+    "emperor_eternal": "eternal",
+    "ancient_alpha": "alpha",
+    "ancient_eternal": "eternal",
+    "genesis": "infinity",
+    "oblivion": "infinity",
+    "frost_keeper": "alpha",
+    "titan": "infinity",
+    "dark_mage": "alpha",
+    "oracle_alpha": "alpha",
+    "oracle_eternal": "eternal",
+    "void_eternal": "eternal",
+    "storm_eternal": "eternal",
+    "quantum": "infinity",
+    "rift": "infinity",
+    "crystal_alpha": "alpha",
+    "crystal_eternal": "eternal",
+    "prism": "infinity",
+    "nova": "infinity",
+    "celestial": "infinity",
+    "frost_eternal": "eternal",
+    "storm_alpha": "alpha",
+    "moon_eternal": "eternal",
+    "abyss_inf": "infinity",
+    "cyber": "alpha",
+    "cosmic": "infinity",
+    "ghost_alpha": "alpha",
+    "ghost_eternal": "eternal",
+    "lava": "alpha",
+    "flame_eternal": "eternal"
+    };
     async function buildGrid() {
       const grid = document.getElementById('grid');
       const search = document.getElementById('search');
       const render = (filter) => {
         grid.innerHTML = '';
-        const list = KEYS.filter(k => !filter || k.includes(filter.toLowerCase()));
+        const list = KEYS.filter(k => !filter || k.includes(filter.toLowerCase()) || (RARITY[k] || '').includes(filter.toLowerCase()));
         document.getElementById('count').textContent = `${list.length} of ${KEYS.length}`;
         for (const key of list) {
           const card = document.createElement('div');
@@ -188,9 +258,18 @@
             card.prepend(ph);
           };
           card.appendChild(img);
+          const r = RARITY[key] || 'null';
+          if (r !== 'null') {
+            const badge = document.createElement('img');
+            badge.src = `icons/rarity_${r}.png`;
+            badge.alt = r;
+            badge.title = r;
+            badge.className = 'rarity';
+            card.appendChild(badge);
+          }
           const name = document.createElement('div');
           name.className = 'name';
-          name.innerHTML = `<b>${key}</b>`;
+          name.innerHTML = `<b>${key}</b> <span class="r">${r}</span>`;
           card.appendChild(name);
           card.onclick = () => openViewer(key);
           grid.appendChild(card);
