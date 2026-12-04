@@ -48,9 +48,15 @@
   }
   .card:hover { transform: translateY(-2px); border-color: #81c784; }
   .card img { width: 100%; border-radius: 8px; display: block; }
-  .card .name { margin-top: 6px; font-size: 11px; color: #9fb0bf; word-break: break-all; }
-  .card .name b { color: #d7dde3; }
-  .card .name .r { color: #6b7885; }
+  .card .name {
+    margin-top: 6px; font-size: 11px; line-height: 1.35;
+    height: calc(2 * 1.35em + 1px); overflow: hidden;
+  }
+  .card .name b {
+    display: block; color: #d7dde3; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .card .name .r { display: block; color: #6b7885; }
   .card { position: relative; }
   .card img.rarity {
     position: absolute; top: 8px; right: 8px; width: 28px; height: 28px;
@@ -269,7 +275,8 @@
           }
           const name = document.createElement('div');
           name.className = 'name';
-          name.innerHTML = `<b>${key}</b> <span class="r">${r}</span>`;
+          // exactly two lines: the key on top, the rarity under it
+          name.innerHTML = `<b>${key}</b><span class="r">${r}</span>`;
           card.appendChild(name);
           card.onclick = () => openViewer(key);
           grid.appendChild(card);
