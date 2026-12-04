@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🐧 Penguice Lottie gallery</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; gap: 14px; padding: 24px;
+    background: #101418; color: #d7dde3;
+    font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  }
+  h1 { font-size: 16px; margin: 0; color: #81c784; }
+  #viewer { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  #stage {
+    width: min(64vmin, 480px); height: min(64vmin, 480px);
+    background: radial-gradient(circle at 50% 42%, #1d2733 0%, #101418 72%);
+    border: 1px solid #2a3642; border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden; position: relative;
+  }
+  #stage svg { width: 100%; height: 100%; }
+  #stageName {
+    position: absolute; top: 8px; left: 12px; font-size: 13px;
+    color: #81c784; text-shadow: 0 1px 2px #000;
+  }
+  .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  button {
+    background: #1d2733; color: #d7dde3; border: 1px solid #2a3642;
+    border-radius: 8px; padding: 6px 14px; font: inherit; cursor: pointer;
+  }
+  button:hover { border-color: #81c784; color: #81c784; }
+  button.on { border-color: #81c784; color: #81c784; }
+  input[type="range"] { width: 180px; accent-color: #81c784; }
+  .meta { font-size: 12px; color: #6b7885; text-align: center; max-width: 80vw; }
+  .back { color: #64b5f6; cursor: pointer; font: inherit; background: none; border: none; text-decoration: underline; }
+  #grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 12px; width: 100%; max-width: 1100px; flex: none;
+  }
+  .card {
+    background: #1d2733; border: 1px solid #2a3642; border-radius: 12px;
+    padding: 8px; cursor: pointer; text-align: center;
+    transition: transform .08s, border-color .08s;
+  }
+  .card:hover { transform: translateY(-2px); border-color: #81c784; }
+  .card img { width: 100%; border-radius: 8px; display: block; }
+  .card .name { margin-top: 6px; font-size: 11px; color: #9fb0bf; word-break: break-all; }
+  .card .name b { color: #d7dde3; }
+  #gallery {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 14px; width: 100%;
+  }
+  #search {
+    background: #1d2733; border: 1px solid #2a3642; border-radius: 8px;
+    color: #d7dde3; font: inherit; padding: 8px 14px;
+    width: min(420px, 90vw); height: 38px; box-sizing: content-box;
+    display: block; flex: none;
+  }
+  #search:focus { outline: none; border-color: #81c784; }
+  #count { font-size: 12px; color: #6b7885; }
+</style>
+</head>
+<body>
+  <div id="fileWarn" style="display:none;background:#7f1d1d;color:#fecaca;
+       padding:10px 18px;border-radius:10px;font-size:13px;max-width:80vw">
+    ⚠️ Открыто через <b>file://</b> — браузер блокирует загрузку ассетов.
+    Запусти <b>./start.sh</b> и открой <b>http://localhost:8123/</b>
+  </div>
+  <div id="gallery">
+    <h1>🐧 Penguice penguins — <span id="count"></span></h1>
+    <input id="search" placeholder="search… (e.g. nova, elite)" autocomplete="off">
+    <div id="grid"></div>
+  </div>
+
+  <div id="viewer" style="display:none">
+    <button class="back" id="back">← back to gallery</button>
+    <h1 id="title"></h1>
+    <div id="stage"><span id="stageName"></span></div>
+    <div class="bar">
+      <button id="play">⏸ pause</button>
+      <button id="loop" class="on">🔁 loop: on</button>
+      <label>speed <input id="speed" type="range" min="0.1" max="2" step="0.1" value="1">
+        <span id="speedVal">1.0×</span></label>
+      <button id="bg">🎨 background</button>
+    </div>
+    <div class="meta" id="meta"></div>
+  </div>
+
+  <script src="vendor/lottie.min.js"></script>
+  <script>
+    const stage = document.getElementById('stage');
+    const meta = document.getElementById('meta');
+    let anim = null, looping = true, speed = 1;
+
+    // ---- gallery ------------------------------------------------------
+    // The roster is INLINE (a fetch would die on file://); assets/<key>/
+    // folders must still be served over http for the animations.
+    const KEYS = [
+"abyss_inf",
+"alchemist",
+"ancient_alpha",
+"ancient_eternal",
+"blacksmith",
+"blacksmith_elite",
+"builder",
+"builder_elite",
+"celestial",
+"cook",
+"cosmic",
+"courier",
+"crystal_alpha",
+"crystal_eternal",
+"cyber",
+"dark_mage",
+"diver",
+"diver_elite",
+"doctor",
+"emperor_alpha",
+"emperor_eternal",
+"explorer",
+"farmer",
+"fisher",
+"fisher_elite",
+"flame_eternal",
+"frost_eternal",
+"frost_keeper",
+"gatherer",
+"genesis",
+"ghost_alpha",
+"ghost_eternal",
+"guard",
+"guardian_elite",
+"hunter",
+"hunter_elite",
+"ice_cutter",
+"inventor",
+"lava",
+"mechanic",
+"miner",
+"moon_eternal",
+"navigator",
+"navigator_elite",
+"nova",
+"oblivion",
+"oracle_alpha",
+"oracle_eternal",
+"pengu",
+"prism",
+"quantum",
+"raider_elite",
+"rift",
+"scout",
+"scout_elite",
+"storm_alpha",
+"storm_eternal",
+"titan",
+"trader",
+"trader_elite",
+"void_eternal"
+];
+    async function buildGrid() {
+      const grid = document.getElementById('grid');
+      const search = document.getElementById('search');
+      const render = (filter) => {
+        grid.innerHTML = '';
+        const list = KEYS.filter(k => !filter || k.includes(filter.toLowerCase()));
+        document.getElementById('count').textContent = `${list.length} of ${KEYS.length}`;
+        for (const key of list) {
+          const card = document.createElement('div');
+          card.className = 'card';
+          const img = document.createElement('img');
+          img.loading = 'lazy';
+          img.src = `posters/${key}.png`;
+          img.alt = key;
+          img.onerror = () => {
+            // pretty fallback tile if a poster is missing
+            img.remove();
+            const ph = document.createElement('div');
+            ph.style.cssText =
+              'width:100%;aspect-ratio:1;border-radius:8px;display:flex;' +
+              'align-items:center;justify-content:center;font-size:34px;' +
+              'background:linear-gradient(135deg,#263238,#37474f)';
+            ph.textContent = '🐧';
+            card.prepend(ph);
+          };
+          card.appendChild(img);
+          const name = document.createElement('div');
+          name.className = 'name';
+          name.innerHTML = `<b>${key}</b>`;
+          card.appendChild(name);
+          card.onclick = () => openViewer(key);
+          grid.appendChild(card);
+        }
+      };
+      search.oninput = () => render(search.value);
+      render('');
+    }
+
+    // ---- viewer -------------------------------------------------------
+    function openViewer(key) {
+      document.getElementById('gallery').style.display = 'none';
+      document.getElementById('viewer').style.display = 'flex';
+      document.getElementById('title').textContent = `🐧 ${key}`;
+      // Tear down BEFORE touching the stage, then rebuild the label span —
+      // «back to gallery» wipes the stage, so the span may not exist yet.
+      if (anim) { anim.destroy(); anim = null; }
+      stage.innerHTML = '<span id="stageName"></span>';
+      document.getElementById('stageName').textContent = key;
+      anim = lottie.loadAnimation({
+        container: stage,
+        renderer: 'svg',
+        loop: looping,
+        autoplay: true,
+        path: `assets/${key}/animation.json`,
+      });
+      anim.setSpeed(speed);
+      anim.addEventListener('DOMLoaded', () => {
+        const d = anim.animationData;
+        const assets = (d.assets || []).filter(a => a.p).map(a => a.id);
+        meta.textContent =
+          `${d.w}×${d.h} · ${d.fr} fps · ${d.op} frames (${(d.op / d.fr).toFixed(1)} s) · ` +
+          `layers: ${(d.layers || []).length} · images: ${assets.length} ` +
+          `(${assets.join(', ')})`;
+      });
+      anim.addEventListener('data_failed', () => {
+        meta.innerHTML = '⚠️ failed to load — run ./start.sh (file:// blocks fetches)';
+      });
+    }
+
+    document.getElementById('back').onclick = () => {
+      if (anim) anim.destroy();
+      anim = null;
+      stage.innerHTML = '';
+      document.getElementById('viewer').style.display = 'none';
+      document.getElementById('gallery').style.display = 'flex';
+    };
+
+    const play = document.getElementById('play');
+    play.onclick = () => {
+      if (!anim) return;
+      if (anim.isPaused) { anim.play(); play.textContent = '⏸ pause'; }
+      else { anim.pause(); play.textContent = '▶ play'; }
+    };
+    const loopBtn = document.getElementById('loop');
+    loopBtn.onclick = () => {
+      looping = !looping;
+      if (anim) anim.loop = looping;
+      loopBtn.textContent = `🔁 loop: ${looping ? 'on' : 'off'}`;
+      loopBtn.classList.toggle('on', looping);
+      if (looping && anim) anim.play();
+    };
+    const speedEl = document.getElementById('speed');
+    speedEl.oninput = () => {
+      speed = +speedEl.value;
+      if (anim) anim.setSpeed(speed);
+      document.getElementById('speedVal').textContent = speed.toFixed(1) + '×';
+    };
+    const bgs = ['#101418', '#ffffff', '#263238', '#0d1b2a', '#f5f5f5'];
+    let bi = 0;
+    document.getElementById('bg').onclick = () => {
+      bi = (bi + 1) % bgs.length;
+      stage.style.background = bgs[bi];
+    };
+
+    if (location.protocol === 'file:') {
+      document.getElementById('fileWarn').style.display = 'block';
+    }
+    buildGrid();
+  </script>
+</body>
+</html>
